@@ -1,4 +1,7 @@
 from pathlib import Path
+import re
+import unicodedata
+
 
 MENSAGEM_PADRAO = (
     "Não tenho informação suficiente na base de conhecimento para responder com segurança."
@@ -6,53 +9,77 @@ MENSAGEM_PADRAO = (
 
 TOPICOS = {
     "Maquina de Turing": [
-        "turing",
         "maquina de turing",
+        "turing",
+        "modelo matematico",
         "fita",
         "cabeca de leitura",
         "funcao de transicao",
     ],
     "Linguagem decidivel": [
-        "decidivel",
         "linguagem decidivel",
+        "decidivel",
         "recursiva",
         "sempre para",
+        "aceita ou rejeita",
     ],
     "Linguagem reconhecivel": [
-        "reconhecivel",
         "linguagem reconhecivel",
+        "reconhecivel",
         "recursivamente enumeravel",
+        "linguagens reconheciveis",
     ],
     "Co-reconhecibilidade": [
+        "co-reconhecibilidade",
+        "co reconhecibilidade",
         "co-reconhecivel",
         "co reconhecivel",
-        "co-reconhecibilidade",
         "complemento reconhecivel",
     ],
     "Relacao entre decidivel e reconhecivel": [
+        "relacao entre decidivel e reconhecivel",
         "decidivel e reconhecivel",
+        "reconhecivel e co-reconhecivel",
+        "reconhecivel e co reconhecivel",
         "toda linguagem decidivel",
+        "nem toda linguagem reconhecivel",
     ],
     "Reducao por mapeamento": [
         "reducao por mapeamento",
+        "reducoes por mapeamento",
         "mapeamento",
         "<=m",
         "funcao computavel",
+        "comparar a dificuldade",
     ],
     "Teorema de Rice": [
         "teorema de rice",
         "rice",
         "propriedade semantica",
+        "nao trivial",
+        "indecidivel",
     ],
     "Fechamento de classes": [
         "fechamento",
         "fechada",
+        "fechado",
+        "classes",
         "complemento",
         "uniao",
         "intersecao",
+        "diferenca",
         "concatenacao",
+        "estrela de kleene",
     ],
 }
+
+
+def normalizar(texto):
+    texto = texto.lower()
+    texto = unicodedata.normalize("NFD", texto)
+    texto = "".join(caractere for caractere in texto if unicodedata.category(caractere) != "Mn")
+    texto = re.sub(r"\s+", " ", texto)
+    return texto.strip()
 
 
 def carregar_base(caminho_base):
@@ -64,27 +91,46 @@ def carregar_base(caminho_base):
     for linha in conteudo.splitlines():
         if linha.startswith("## "):
             if titulo_atual:
-                secoes[titulo_atual.lower()] = "\n".join(linhas_atuais).strip()
+                secoes[normalizar(titulo_atual)] = "\n".join(linhas_atuais).strip()
+
             titulo_atual = linha.replace("## ", "", 1).strip()
             linhas_atuais = [titulo_atual, ""]
         elif titulo_atual:
             linhas_atuais.append(linha)
 
     if titulo_atual:
-        secoes[titulo_atual.lower()] = "\n".join(linhas_atuais).strip()
+        secoes[normalizar(titulo_atual)] = "\n".join(linhas_atuais).strip()
 
     return secoes
 
 
+def pontuar_topico(pergunta_normalizada, palavras_chave):
+    pontuacao = 0
+
+    for palavra in palavras_chave:
+        palavra_normalizada = normalizar(palavra)
+        if palavra_normalizada in pergunta_normalizada:
+            pontuacao += 1 + len(palavra_normalizada.split())
+
+    return pontuacao
+
+
 def encontrar_resposta(pergunta, secoes):
-    pergunta_lower = pergunta.lower()
+    pergunta_normalizada = normalizar(pergunta)
+    melhor_topico = None
+    melhor_pontuacao = 0
 
     for topico, palavras_chave in TOPICOS.items():
-        for palavra in palavras_chave:
-            if palavra in pergunta_lower:
-                return secoes.get(topico.lower(), MENSAGEM_PADRAO)
+        pontuacao = pontuar_topico(pergunta_normalizada, palavras_chave)
 
-    return MENSAGEM_PADRAO
+        if pontuacao > melhor_pontuacao:
+            melhor_topico = topico
+            melhor_pontuacao = pontuacao
+
+    if not melhor_topico:
+        return MENSAGEM_PADRAO
+
+    return secoes.get(normalizar(melhor_topico), MENSAGEM_PADRAO)
 
 
 def main():
@@ -103,7 +149,7 @@ def main():
     while True:
         pergunta = input("\nPergunta: ").strip()
 
-        if pergunta.lower() == "sair":
+        if normalizar(pergunta) == "sair":
             print("Até logo! Bons estudos.")
             break
 
