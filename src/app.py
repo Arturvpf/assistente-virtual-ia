@@ -73,11 +73,22 @@ TOPICOS = {
     ],
 }
 
+TOPICOS_LEGIVEL = {
+    "Maquina de Turing": "Máquina de Turing",
+    "Linguagem decidivel": "Linguagem Decidível",
+    "Linguagem reconhecivel": "Linguagem Reconhecível",
+    "Co-reconhecibilidade": "Co-reconhecibilidade",
+    "Relacao entre decidivel e reconhecivel": "Relação entre Decidível e Reconhecível",
+    "Reducao por mapeamento": "Redução por Mapeamento",
+    "Teorema de Rice": "Teorema de Rice",
+    "Fechamento de classes": "Fechamento de Classes",
+}
+
 
 def normalizar(texto):
     texto = texto.lower()
     texto = unicodedata.normalize("NFD", texto)
-    texto = "".join(caractere for caractere in texto if unicodedata.category(caractere) != "Mn")
+    texto = "".join(c for c in texto if unicodedata.category(c) != "Mn")
     texto = re.sub(r"\s+", " ", texto)
     return texto.strip()
 
@@ -92,7 +103,6 @@ def carregar_base(caminho_base):
         if linha.startswith("## "):
             if titulo_atual:
                 secoes[normalizar(titulo_atual)] = "\n".join(linhas_atuais).strip()
-
             titulo_atual = linha.replace("## ", "", 1).strip()
             linhas_atuais = [titulo_atual, ""]
         elif titulo_atual:
@@ -106,31 +116,47 @@ def carregar_base(caminho_base):
 
 def pontuar_topico(pergunta_normalizada, palavras_chave):
     pontuacao = 0
-
     for palavra in palavras_chave:
         palavra_normalizada = normalizar(palavra)
         if palavra_normalizada in pergunta_normalizada:
             pontuacao += 1 + len(palavra_normalizada.split())
-
     return pontuacao
 
 
 def encontrar_resposta(pergunta, secoes):
+    """Return (topic_key, answer). topic_key is None when out of scope."""
     pergunta_normalizada = normalizar(pergunta)
     melhor_topico = None
     melhor_pontuacao = 0
 
     for topico, palavras_chave in TOPICOS.items():
         pontuacao = pontuar_topico(pergunta_normalizada, palavras_chave)
-
         if pontuacao > melhor_pontuacao:
             melhor_topico = topico
             melhor_pontuacao = pontuacao
 
     if not melhor_topico:
-        return MENSAGEM_PADRAO
+        return None, MENSAGEM_PADRAO
 
-    return secoes.get(normalizar(melhor_topico), MENSAGEM_PADRAO)
+    conteudo = secoes.get(normalizar(melhor_topico), MENSAGEM_PADRAO)
+    return melhor_topico, conteudo
+
+
+def listar_topicos():
+    print("\nTópicos disponíveis na base de conhecimento:")
+    for nome in TOPICOS_LEGIVEL.values():
+        print(f"  - {nome}")
+
+
+def exibir_historico(historico):
+    if not historico:
+        print("\nNenhuma pergunta feita ainda nesta sessão.")
+        return
+    print(f"\nHistórico da sessão ({len(historico)} pergunta(s)):")
+    for i, (pergunta, topico) in enumerate(historico, 1):
+        rotulo = TOPICOS_LEGIVEL.get(topico, "Fora do escopo") if topico else "Fora do escopo"
+        print(f"  {i}. {pergunta}")
+        print(f"     -> {rotulo}")
 
 
 def main():
@@ -144,21 +170,35 @@ def main():
     secoes = carregar_base(caminho_base)
 
     print("TutorIA Teórica")
-    print("Digite sua pergunta sobre Informática Teórica ou 'sair' para encerrar.")
+    print("Comandos: ajuda | historico | sair")
+
+    historico = []
 
     while True:
         pergunta = input("\nPergunta: ").strip()
 
-        if normalizar(pergunta) == "sair":
+        if not pergunta:
+            continue
+
+        comando = normalizar(pergunta)
+
+        if comando == "sair":
             print("Até logo! Bons estudos.")
             break
 
-        if not pergunta:
-            print(MENSAGEM_PADRAO)
+        if comando in ("ajuda", "topicos", "help"):
+            listar_topicos()
             continue
 
+        if comando == "historico":
+            exibir_historico(historico)
+            continue
+
+        topico, resposta = encontrar_resposta(pergunta, secoes)
+        historico.append((pergunta, topico))
+
         print("\nResposta:")
-        print(encontrar_resposta(pergunta, secoes))
+        print(resposta)
 
 
 if __name__ == "__main__":
