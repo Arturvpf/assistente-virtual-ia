@@ -7,6 +7,9 @@ MENSAGEM_PADRAO = (
     "Não tenho informação suficiente na base de conhecimento para responder com segurança."
 )
 
+# Generic single-word keywords like "diferenca", "classes" and standalone
+# "complemento" were triggering Fechamento de classes for unrelated questions
+# (e.g. "qual a diferença entre autômatos?"). Replaced with compound phrases.
 TOPICOS = {
     "Maquina de Turing": [
         "maquina de turing",
@@ -35,6 +38,7 @@ TOPICOS = {
         "co-reconhecivel",
         "co reconhecivel",
         "complemento reconhecivel",
+        "complemento e reconhecivel",
     ],
     "Relacao entre decidivel e reconhecivel": [
         "relacao entre decidivel e reconhecivel",
@@ -43,6 +47,7 @@ TOPICOS = {
         "reconhecivel e co reconhecivel",
         "toda linguagem decidivel",
         "nem toda linguagem reconhecivel",
+        "diferenca entre decidivel e reconhecivel",
     ],
     "Reducao por mapeamento": [
         "reducao por mapeamento",
@@ -58,16 +63,21 @@ TOPICOS = {
         "propriedade semantica",
         "nao trivial",
         "indecidivel",
+        "problema da parada",
+        "halting problem",
     ],
     "Fechamento de classes": [
+        "fechamento de classes",
+        "fechamento de linguagens",
+        "fechada por complemento",
+        "fechada por uniao",
+        "fechada por intersecao",
+        "fechada por concatenacao",
         "fechamento",
         "fechada",
         "fechado",
-        "classes",
-        "complemento",
         "uniao",
         "intersecao",
-        "diferenca",
         "concatenacao",
         "estrela de kleene",
     ],
