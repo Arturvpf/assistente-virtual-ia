@@ -1,11 +1,17 @@
+import sys
 from pathlib import Path
 import re
 import unicodedata
 
+# Ensure consistent UTF-8 output regardless of the Windows terminal codepage
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 MENSAGEM_PADRAO = (
     "Não tenho informação suficiente na base de conhecimento para responder com segurança."
 )
+
+SEPARADOR = "-" * 60
 
 # Generic single-word keywords like "diferenca", "classes" and standalone
 # "complemento" were triggering Fechamento de classes for unrelated questions
@@ -94,6 +100,8 @@ TOPICOS_LEGIVEL = {
     "Fechamento de classes": "Fechamento de Classes",
 }
 
+COMANDOS = ("sair", "ajuda", "topicos", "help", "historico")
+
 
 def normalizar(texto):
     texto = texto.lower()
@@ -129,6 +137,7 @@ def pontuar_topico(pergunta_normalizada, palavras_chave):
     for palavra in palavras_chave:
         palavra_normalizada = normalizar(palavra)
         if palavra_normalizada in pergunta_normalizada:
+            # Longer phrases score higher than single words
             pontuacao += 1 + len(palavra_normalizada.split())
     return pontuacao
 
@@ -174,41 +183,53 @@ def main():
     caminho_base = raiz_projeto / "data" / "base_conhecimento.md"
 
     if not caminho_base.exists():
-        print("Base de conhecimento não encontrada.")
+        print("Erro: base de conhecimento não encontrada em data/base_conhecimento.md")
         return
 
     secoes = carregar_base(caminho_base)
 
-    print("TutorIA Teórica")
-    print("Comandos: ajuda | historico | sair")
+    print(SEPARADOR)
+    print("  TutorIA Teórica — Assistente de Informática Teórica")
+    print(SEPARADOR)
+    print("Comandos: ajuda  |  historico  |  sair")
+    print(SEPARADOR)
 
     historico = []
 
-    while True:
-        pergunta = input("\nPergunta: ").strip()
+    try:
+        while True:
+            pergunta = input("\nPergunta: ").strip()
 
-        if not pergunta:
-            continue
+            if not pergunta:
+                continue
 
-        comando = normalizar(pergunta)
+            comando = normalizar(pergunta)
 
-        if comando == "sair":
-            print("Até logo! Bons estudos.")
-            break
+            if comando == "sair":
+                print("\nAté logo! Bons estudos.")
+                break
 
-        if comando in ("ajuda", "topicos", "help"):
-            listar_topicos()
-            continue
+            if comando in ("ajuda", "topicos", "help"):
+                listar_topicos()
+                continue
 
-        if comando == "historico":
-            exibir_historico(historico)
-            continue
+            if comando == "historico":
+                exibir_historico(historico)
+                continue
 
-        topico, resposta = encontrar_resposta(pergunta, secoes)
-        historico.append((pergunta, topico))
+            topico, resposta = encontrar_resposta(pergunta, secoes)
+            historico.append((pergunta, topico))
 
-        print("\nResposta:")
-        print(resposta)
+            print()
+            print(SEPARADOR)
+            if topico:
+                print(f"Tema: {TOPICOS_LEGIVEL.get(topico, topico)}")
+                print(SEPARADOR)
+            print(resposta)
+            print(SEPARADOR)
+
+    except KeyboardInterrupt:
+        print("\n\nPrograma encerrado. Até logo!")
 
 
 if __name__ == "__main__":
